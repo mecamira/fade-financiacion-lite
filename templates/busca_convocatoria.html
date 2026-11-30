@@ -172,10 +172,24 @@
             </div>
         </div>
 
-        <!-- 4. Presupuesto -->
+        <!-- 4. Tipo de financiación -->
         <div class="card mb-3">
             <div class="card-body">
-                <h5 class="d-flex align-items-center mb-1"><span class="bc-step-num">4</span>¿Cuál es el presupuesto de tu proyecto? <small class="text-muted fw-normal ms-2">opcional</small></h5>
+                <h5 class="d-flex align-items-center mb-1"><span class="bc-step-num">4</span>¿Qué tipo de financiación buscas? <small class="text-muted fw-normal ms-2">opcional, puedes marcar varios</small></h5>
+                <p class="small text-muted mb-2">Si solo te interesan las subvenciones, por ejemplo, márcalas y no verás préstamos ni avales. Si no marcas nada, te mostramos todos los tipos.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for t in tipos_opts %}
+                    <input type="checkbox" class="btn-check" name="tipo" id="tipo-{{ t.id }}" value="{{ t.id }}" autocomplete="off" {% if t.id in sel.tipos %}checked{% endif %}>
+                    <label class="btn btn-outline-primary btn-sm rounded-pill" for="tipo-{{ t.id }}" title="{{ t.desc }}"><i class="fas {{ t.icono }} me-1"></i>{{ t.label }}</label>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Presupuesto -->
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="d-flex align-items-center mb-1"><span class="bc-step-num">5</span>¿Cuál es el presupuesto de tu proyecto? <small class="text-muted fw-normal ms-2">opcional</small></h5>
                 <p class="small text-muted mb-2">Lo que te vas a gastar en total. Con él descartamos las que exigen un proyecto mayor y te damos una ayuda orientativa cuando se puede calcular.</p>
                 <div class="d-flex flex-wrap gap-2">
                     <input type="radio" class="btn-check" name="presupuesto" id="presupuesto-ninguno" value="" autocomplete="off" {% if not sel.presupuesto %}checked{% endif %}>
@@ -188,10 +202,10 @@
             </div>
         </div>
 
-        <!-- 5. Ubicación -->
+        <!-- 6. Ubicación -->
         <div class="card mb-3">
             <div class="card-body">
-                <h5 class="d-flex align-items-center mb-3"><span class="bc-step-num">5</span>¿Dónde?</h5>
+                <h5 class="d-flex align-items-center mb-3"><span class="bc-step-num">6</span>¿Dónde?</h5>
                 <div class="row g-3 align-items-center">
                     <div class="col-md-8">
                         <select class="form-select" name="ubicacion" aria-label="Ubicación">
@@ -207,7 +221,7 @@
         <!-- 6. Plazo -->
         <div class="card mb-3">
             <div class="card-body">
-                <h5 class="d-flex align-items-center mb-3"><span class="bc-step-num">6</span>¿Cuándo lo necesitas?</h5>
+                <h5 class="d-flex align-items-center mb-3"><span class="bc-step-num">7</span>¿Cuándo lo necesitas?</h5>
                 {% for clave, texto in plazos.items() %}
                 <div class="form-check">
                     <input class="form-check-input" type="radio" name="plazo" id="plazo-{{ clave }}" value="{{ clave }}" {% if sel.plazo == clave %}checked{% endif %}>
@@ -252,6 +266,7 @@
                 {% if d.presupuesto %}{% set _ = partes.append(d.presupuesto ~ ' exigen un presupuesto mínimo mayor que el de tu proyecto') %}{% endif %}
                 {% if d.plazo %}{% set _ = partes.append(d.plazo ~ ' aún no han abierto') %}{% endif %}
                 {% if d.cerradas %}{% set _ = partes.append(d.cerradas ~ ' están cerradas') %}{% endif %}
+                {% if d.tipo %}{% set _ = partes.append(d.tipo ~ ' no son del tipo de financiación que buscas') %}{% endif %}
                 {{ partes | join(', ') }}.
             </div>
             {% endif %}

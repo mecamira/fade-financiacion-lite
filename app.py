@@ -340,8 +340,8 @@ def busca_convocatoria():
     contexto = {
         'perfiles': recomendador.PERFILES, 'ubicaciones': recomendador.UBICACIONES,
         'gastos_opts': recomendador.GASTOS, 'plazos': recomendador.PLAZOS,
-        'presupuestos': recomendador.PRESUPUESTOS, 'sectores_opts': [],
-        'sel': {'entidad': '', 'sectores': [], 'gastos': [], 'ubicacion': 'asturias',
+        'presupuestos': recomendador.PRESUPUESTOS, 'sectores_opts': [], 'tipos_opts': recomendador.TIPOS_FINANCIACION,
+        'sel': {'entidad': '', 'sectores': [], 'gastos': [], 'tipos': [], 'ubicacion': 'asturias',
                 'plazo': 'todas', 'presupuesto': ''},
         'buscado': 'buscar' in request.args, 'resultado': None, 'perfil': None, 'error': None,
     }
@@ -352,6 +352,7 @@ def busca_convocatoria():
         sel['entidad'] = request.args.get('entidad', '')
         sel['sectores'] = recomendador.filtrar_validos(request.args.getlist('sector'), sectores_opts)
         sel['gastos'] = [g for g in request.args.getlist('gasto') if g in recomendador.GASTO_POR_ID]
+        sel['tipos'] = [t for t in request.args.getlist('tipo') if t in recomendador.TIPO_FINANCIACION_POR_ID]
         sel['ubicacion'] = request.args.get('ubicacion', 'asturias')
         if sel['ubicacion'] not in recomendador.UBICACIONES:
             sel['ubicacion'] = 'asturias'
@@ -370,11 +371,11 @@ def busca_convocatoria():
                 contexto['perfil'] = recomendador.PERFIL_POR_ID[sel['entidad']]
                 resultado = recomendador.recomendar(
                     programas, sel['entidad'], sel['sectores'], sel['gastos'], sel['ubicacion'],
-                    sel['plazo'], sel['presupuesto'] or None)
+                    sel['plazo'], sel['presupuesto'] or None, tipos=sel['tipos'])
                 contexto['resultado'] = resultado
                 logger.info(
                     f"Recomendador: figura={sel['entidad']} sectores={len(sel['sectores'])} "
-                    f"gastos={','.join(sel['gastos']) or '-'} ubicacion={sel['ubicacion']} "
+                    f"gastos={','.join(sel['gastos']) or '-'} tipos={','.join(sel['tipos']) or '-'} ubicacion={sel['ubicacion']} "
                     f"plazo={sel['plazo']} presupuesto={sel['presupuesto'] or '-'} -> "
                     f"{len(resultado['recomendadas'])} recomendadas, {len(resultado['revisar'])} a revisar")
     except Exception as e:
@@ -389,16 +390,16 @@ def busca_convocatoria():
 def get_programas():
     """API para obtener programas con filtros"""
     try:
-        # Obtener parámetros de filtro
-        organismo = request.args.get('organismo')
-        tipo_ayuda = request.args.get('tipo_ayuda')
-        ambito = request.args.get('ambito')
-        beneficiario = request.args.get('beneficiario')
-        sector = request.args.get('sector')
-        tipo_proyecto = request.args.get('tipo_proyecto')
-        fondos_europeos = request.args.get('fondos_europeos')
-        origen_fondos = request.args.get('origen_fondos')  # Compatibilidad hacia atrás
-        estado = request.args.get('estado')
+        # Obtener parámetros de filtro (cada uno puede repetirse para elegir varios valores)
+        organismo = request.args.getlist('organismo')
+        tipo_ayuda = request.args.getlist('tipo_ayuda')
+        ambito = request.args.getlist('ambito')
+        beneficiario = request.args.getlist('beneficiario')
+        sector = request.args.getlist('sector')
+        tipo_proyecto = request.args.getlist('tipo_proyecto')
+        fondos_europeos = request.args.getlist('fondos_europeos')
+        origen_fondos = request.args.getlist('origen_fondos')  # Compatibilidad hacia atrás
+        estado = request.args.getlist('estado')
         search_term = request.args.get('search')
         bdns = request.args.get('bdns')
 

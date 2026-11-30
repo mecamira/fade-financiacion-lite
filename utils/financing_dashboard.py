@@ -108,7 +108,8 @@ TIPO_AYUDA_GRUPOS = {
     'Capital Riesgo/Inversión': ['Capital Riesgo', 'Capital Riesgo / Coinversión', 
                                  'Capital Riesgo, Préstamos Participativos', 
                                  'Capital Semilla, Préstamo Participativo, Capital Riesgo'],
-    'Aval/Garantía': ['Aval', 'Aval (para anticipo de subvención)'],
+    'Aval/Garantía': ['Aval', 'Aval (para anticipo de subvención)', 'Garantía'],
+    'Ventaja fiscal': ['Ventaja fiscal', 'Bonificación', 'Deducción'],
     'Ayuda en especie': ['Ayuda en especie', 'Ayuda en especie (Asesoramiento)', 
                         'Ayuda en especie (Plan de Aceleración)']
 }
@@ -217,6 +218,17 @@ def normalizar_tipo_ayuda(tipo_ayuda):
             if valor.lower() in tipo_ayuda.lower():
                 return grupo
     return 'Otros'
+
+def grupos_tipo_ayuda(tipo_ayuda):
+    """Grupos de tipo de ayuda de TODOS los valores de una convocatoria (puede tener varios)."""
+    valores = tipo_ayuda if isinstance(tipo_ayuda, list) else [tipo_ayuda]
+    grupos = []
+    for v in valores:
+        g = normalizar_tipo_ayuda(v)
+        if g not in grupos:
+            grupos.append(g)
+    return grupos or ['Otros']
+
 
 def normalizar_sector(sector):
     """Normaliza un sector a su macro-sector"""
@@ -389,6 +401,7 @@ def load_all_financing_programs():
             # Añadir campos normalizados para los filtros
             programa['organismo_grupo'] = normalizar_organismo(programa.get('organismo'))
             programa['tipo_ayuda_grupo'] = normalizar_tipo_ayuda(programa.get('tipo_ayuda'))
+            programa['tipo_ayuda_grupos'] = grupos_tipo_ayuda(programa.get('tipo_ayuda'))
             
             if 'sectores' in programa:
                 programa['sectores_grupos'] = list(set([normalizar_sector(s) for s in programa['sectores']]))
@@ -423,6 +436,34 @@ def load_all_financing_programs():
         print(traceback.format_exc())
         return []
 
+def _valores(filtro):
+    """Un filtro puede llegar como texto o como lista de textos: siempre se trata como lista."""
+    if filtro is None or filtro == '':
+        return []
+    if isinstance(filtro, (list, tuple, set)):
+        return [str(v) for v in filtro if v not in (None, '')]
+    return [str(filtro)]
+
+
+def _cumple_estado(p, estados):
+    """
+    «Abierta» incluye también las de cierre próximo (siguen admitiendo solicitudes, y así coincide
+    con el contador «Convocatorias abiertas»); «Resuelta» es la marca que pone el monitor de concesiones.
+    """
+    texto = ((p.get('convocatoria') or {}).get('estado') or '').lower()
+    for e in estados:
+        e = e.lower()
+        if e == 'resuelta':
+            if p.get('resuelta'):
+                return True
+        elif e == 'abierta':
+            if 'abierta' in texto or 'cierre próximo' in texto:
+                return True
+        elif texto and e in texto:
+            return True
+    return False
+
+
 def load_financing_programs(organismo=None, tipo_ayuda=None, ambito=None, beneficiario=None,
                            sector=None, tipo_proyecto=None, fondos_europeos=None, origen_fondos=None, estado=None,
                            presupuesto_min=None, presupuesto_max=None, search_term=None, bdns=None):
@@ -430,54 +471,57 @@ def load_financing_programs(organismo=None, tipo_ayuda=None, ambito=None, benefi
     try:
         programas = load_all_financing_programs()
 
-        if organismo:
-            # Usar campo normalizado directamente, con fallback a campo antiguo
+        # Cada filtro admite varios valores: basta con cumplir uno de ellos (O); entre filtros distintos
+        # se tienen que cumplir todos (Y)
+        organismos_f, tipos_f, ambitos_f = _valores(organismo), _valores(tipo_ayuda), _valores(ambito)
+        beneficiarios_f, sectores_f, proyectos_f = _valores(beneficiario), _valores(sector), _valores(tipo_proyecto)
+        fondos_f, estados_f = _valores(fondos_europeos or origen_fondos), _valores(estado)
+
+        if organismos_f:
             programas = [p for p in programas if
-                        p.get('organismo') == organismo or p.get('organismo_grupo') == organismo]
+                         p.get('organismo') in organismos_f or p.get('organismo_grupo') in organismos_f]
 
-        if tipo_ayuda:
-            # Usar campo normalizado directamente, con fallback a campo antiguo
+        if tipos_f:
+            # Una convocatoria puede tener varios tipos de ayuda: vale cualquiera de ellos o de sus grupos
+            def tiene_tipo(p):
+                ta = p.get('tipo_ayuda')
+                valores = set(ta if isinstance(ta, list) else [ta]) | set(p.get('tipo_ayuda_grupos') or [])
+                valores.add(p.get('tipo_ayuda_grupo'))
+                return any(t in valores for t in tipos_f)
+            programas = [p for p in programas if tiene_tipo(p)]
+
+        if ambitos_f:
+            programas = [p for p in programas if p.get('ambito') and
+                         any(a.lower() in p['ambito'].lower() for a in ambitos_f)]
+
+        if beneficiarios_f:
             programas = [p for p in programas if
-                        p.get('tipo_ayuda') == tipo_ayuda or p.get('tipo_ayuda_grupo') == tipo_ayuda]
+                         (isinstance(p.get('beneficiarios'), list) and any(b in p['beneficiarios'] for b in beneficiarios_f)) or
+                         any(b in p.get('beneficiarios_grupos', []) for b in beneficiarios_f)]
 
-        if ambito:
-            programas = [p for p in programas if p.get('ambito') and ambito.lower() in p['ambito'].lower()]
-
-        if beneficiario:
-            # Usar campo normalizado directamente, con fallback a campo antiguo
+        if sectores_f:
             programas = [p for p in programas if
-                        (isinstance(p.get('beneficiarios'), list) and beneficiario in p['beneficiarios']) or
-                        beneficiario in p.get('beneficiarios_grupos', [])]
+                         (isinstance(p.get('sectores'), list) and any(s in p['sectores'] for s in sectores_f)) or
+                         any(s in p.get('sectores_grupos', []) for s in sectores_f)]
 
-        if sector:
-            # Usar campo normalizado directamente, con fallback a campo antiguo
-            programas = [p for p in programas if
-                        (isinstance(p.get('sectores'), list) and sector in p['sectores']) or
-                        sector in p.get('sectores_grupos', [])]
-
-        if tipo_proyecto:
-            # Nuevo campo normalizado
-            def tiene_tipo_proyecto(p, tipo):
+        if proyectos_f:
+            def tiene_tipo_proyecto(p):
                 tp = p.get('tipo_proyecto')
                 if isinstance(tp, list):
-                    return tipo in tp
+                    return any(t in tp for t in proyectos_f)
                 elif isinstance(tp, str):
-                    return tipo.lower() in tp.lower()
+                    return any(t.lower() in tp.lower() for t in proyectos_f)
                 return False
-            programas = [p for p in programas if tiene_tipo_proyecto(p, tipo_proyecto)]
+            programas = [p for p in programas if tiene_tipo_proyecto(p)]
 
         # Filtrar por fondos europeos (nuevo campo) o origen_fondos (compatibilidad)
-        fondos_filter = fondos_europeos or origen_fondos
-        if fondos_filter:
+        if fondos_f:
             programas = [p for p in programas if
-                        (isinstance(p.get('fondos_europeos'), list) and fondos_filter in p['fondos_europeos']) or
-                        p.get('origen_fondos') == fondos_filter]
-        
-        if estado and estado.lower() == 'resuelta':
-            # "Resuelta" no es un estado por fechas: es la marca que pone el monitor de concesiones
-            programas = [p for p in programas if p.get('resuelta')]
-        elif estado:
-            programas = [p for p in programas if 'convocatoria' in p and p['convocatoria'].get('estado') and estado.lower() in p['convocatoria']['estado'].lower()]
+                         (isinstance(p.get('fondos_europeos'), list) and any(f in p['fondos_europeos'] for f in fondos_f)) or
+                         p.get('origen_fondos') in fondos_f]
+
+        if estados_f:
+            programas = [p for p in programas if _cumple_estado(p, estados_f)]
         
         if presupuesto_min is not None:
             programas = [p for p in programas if 'financiacion' in p and 

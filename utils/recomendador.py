@@ -76,6 +76,22 @@ PLAZOS = {
     'todas': 'Estoy planificando: también las cerradas, que suelen repetirse cada año',
 }
 
+# Tipo de financiación que busca la persona. Cada opción agrupa los tipos de ayuda de las
+# convocatorias (los mismos grupos que usa el filtro «Tipo de ayuda» del dashboard).
+TIPOS_FINANCIACION = [
+    {'id': 'subvencion', 'label': 'Subvenciones', 'icono': 'fa-hand-holding-usd',
+     'desc': 'Dinero que no hay que devolver', 'grupos': {'Subvención'}},
+    {'id': 'prestamo', 'label': 'Préstamos y créditos', 'icono': 'fa-percentage',
+     'desc': 'Financiación que se devuelve', 'grupos': {'Préstamo/Crédito'}},
+    {'id': 'aval', 'label': 'Avales y garantías', 'icono': 'fa-shield-alt',
+     'desc': 'Respaldo para conseguir financiación', 'grupos': {'Aval/Garantía'}},
+    {'id': 'capital', 'label': 'Capital e inversión', 'icono': 'fa-chart-line',
+     'desc': 'Entra un socio inversor', 'grupos': {'Capital Riesgo/Inversión'}},
+    {'id': 'otras', 'label': 'Otras ayudas', 'icono': 'fa-gift',
+     'desc': 'En especie, bonificaciones…', 'grupos': {'Ayuda en especie', 'Ventaja fiscal', 'Otros'}},
+]
+TIPO_FINANCIACION_POR_ID = {t['id']: t for t in TIPOS_FINANCIACION}
+
 # Presupuesto del proyecto, por rangos (euros; None = sin límite superior)
 PRESUPUESTOS = [
     {'id': 'hasta10k', 'label': 'Menos de 10.000 €', 'min': 0, 'max': 10_000},
@@ -289,7 +305,7 @@ def filtrar_validos(seleccion, opciones):
 # ---------------------------------------------------------------------------
 # Evaluación de una convocatoria
 # ---------------------------------------------------------------------------
-def _encaje_presupuesto(fin, rango):
+def _encaje_presupuesto(fin, rango, estimar=True):
     """
     Compara el rango de presupuesto del proyecto con los límites de la convocatoria.
     Devuelve (descartar, avisos, ayuda_estimada). Solo se descarta cuando el proyecto
@@ -308,7 +324,7 @@ def _encaje_presupuesto(fin, rango):
         avisos.append(f'Solo subvenciona proyectos de hasta {_euros(pmax)}: tu proyecto se cubriría en parte.')
 
     # Ayuda orientativa: presupuesto subvencionable x intensidad, con el tope por solicitante
-    pct = _porcentaje_unico(fin.get('intensidad'))
+    pct = _porcentaje_unico(fin.get('intensidad')) if estimar else None
     if pct is None:
         return False, avisos, None
     base_lo = max(lo, pmin or 0)
@@ -331,7 +347,16 @@ def _encaje_presupuesto(fin, rango):
     return False, avisos, {'texto': texto, 'detalle': detalle}
 
 
-def _evaluar(p, perfil, S, G, ubicacion, plazo, rango, hoy):
+def _grupos_ayuda(p):
+    """Grupos de tipo de ayuda de la convocatoria (los calcula la carga de datos; si faltan, se deducen)."""
+    grupos = p.get('tipo_ayuda_grupos')
+    if grupos:
+        return set(grupos)
+    from utils.financing_dashboard import grupos_tipo_ayuda
+    return set(grupos_tipo_ayuda(p.get('tipo_ayuda')))
+
+
+def _evaluar(p, perfil, S, G, ubicacion, plazo, rango, hoy, T=frozenset()):
     """Devuelve un motivo de descarte (str) o un dict con el resultado."""
     estado, dias = _estado(p, hoy)
     if estado == 'cerrada' and plazo != 'todas':
@@ -342,6 +367,11 @@ def _evaluar(p, perfil, S, G, ubicacion, plazo, rango, hoy):
     ambito = _clase_ambito(p)
     if ubicacion == 'otra' and ambito in ('autonomico', 'local'):
         return 'ubicacion'
+
+    # Tipo de financiación (si la persona ha elegido alguno): vale que la convocatoria tenga cualquiera
+    grupos_ayuda = _grupos_ayuda(p)
+    if T and not (grupos_ayuda & T):
+        return 'tipo'
 
     # 1) Beneficiario (obligatorio)
     tags = _etiquetas(p.get('beneficiarios'))
@@ -372,7 +402,10 @@ def _evaluar(p, perfil, S, G, ubicacion, plazo, rango, hoy):
     fin = p.get('financiacion') or {}
     avisos_presupuesto, ayuda_estimada = [], None
     if rango:
-        descartar, avisos_presupuesto, ayuda_estimada = _encaje_presupuesto(fin, rango)
+        # La ayuda orientativa (presupuesto x intensidad) solo tiene sentido en subvenciones:
+        # un préstamo cubre «hasta el 100 %» de la necesidad, pero hay que devolverlo
+        descartar, avisos_presupuesto, ayuda_estimada = _encaje_presupuesto(
+            fin, rango, estimar='Subvención' in grupos_ayuda)
         if descartar:
             return 'presupuesto'
 
@@ -462,15 +495,16 @@ def _evaluar(p, perfil, S, G, ubicacion, plazo, rango, hoy):
 
 GASTOS_ORDEN = [g['id'] for g in GASTOS]
 GRUPOS = ('recomendadas', 'revisar', 'otro_gasto', 'cerradas')
-MOTIVOS_DESCARTE = ('beneficiario', 'sector', 'ubicacion', 'presupuesto', 'plazo', 'cerradas')
+MOTIVOS_DESCARTE = ('beneficiario', 'sector', 'ubicacion', 'presupuesto', 'plazo', 'cerradas', 'tipo')
 
 
 def recomendar(programas, entidad, sectores=(), gastos=(), ubicacion='asturias', plazo='pronto',
-               presupuesto=None, hoy=None):
+               presupuesto=None, hoy=None, tipos=()):
     """
     Evalúa todas las convocatorias para el perfil indicado.
 
-    gastos: ids de GASTOS; plazo: clave de PLAZOS; presupuesto: id de PRESUPUESTOS o None.
+    gastos: ids de GASTOS; plazo: clave de PLAZOS; presupuesto: id de PRESUPUESTOS o None;
+    tipos: ids de TIPOS_FINANCIACION (vacío = cualquiera).
     Devuelve {'recomendadas', 'revisar', 'otro_gasto', 'cerradas' (listas ordenadas),
     'descartadas' ({motivo: nº}), 'total'}.
     Lanza ValueError si la entidad no es válida.
@@ -486,12 +520,14 @@ def recomendar(programas, entidad, sectores=(), gastos=(), ubicacion='asturias',
     hoy = hoy or date.today()
     S = {_n(s) for s in _lista(list(sectores))}
     G = [g for g in GASTOS_ORDEN if g in set(_lista(list(gastos)))]
+    T = frozenset(g for t in _lista(list(tipos)) if t in TIPO_FINANCIACION_POR_ID
+                  for g in TIPO_FINANCIACION_POR_ID[t]['grupos'])
 
     salida = {g: [] for g in GRUPOS}
     salida.update(descartadas={m: 0 for m in MOTIVOS_DESCARTE}, total=len(programas))
     for p in programas:
         try:
-            r = _evaluar(p, perfil, S, G, ubicacion, plazo, rango, hoy)
+            r = _evaluar(p, perfil, S, G, ubicacion, plazo, rango, hoy, T)
         except Exception:
             # Una convocatoria con datos raros no debe tumbar toda la búsqueda
             continue

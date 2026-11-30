@@ -29,14 +29,14 @@
         <div class="col-md-3">
             <div class="kpi-card">
                 <div class="kpi-card-title">CONVOCATORIAS ABIERTAS</div>
-                <div class="kpi-card-value" id="stats-abiertas" style="color: var(--color-success-500);">{{ stats.estados.Abierta }}</div>
+                <div class="kpi-card-value" id="stats-abiertas" style="color: var(--color-success-500);">{{ (stats.estados.Abierta or 0) + (stats.estados['Cierre próximo'] or 0) }}</div>
                 <div class="kpi-card-context">Disponibles para solicitar</div>
             </div>
         </div>
         <div class="col-md-3">
             <div class="kpi-card">
                 <div class="kpi-card-title">CONVOCATORIAS PENDIENTES</div>
-                <div class="kpi-card-value" id="stats-pendientes" style="color: var(--color-warning-500);">{{ stats.estados.Pendiente }}</div>
+                <div class="kpi-card-value" id="stats-pendientes" style="color: var(--color-warning-500);">{{ stats.estados['Próxima apertura'] or 0 }}</div>
                 <div class="kpi-card-context">Próximas aperturas</div>
             </div>
         </div>
@@ -109,13 +109,13 @@
                             <!-- Para filtros de tipo "select" con búsqueda -->
                             <div id="fv-select-wrap" style="display:none;">
                                 <input type="text" class="form-control form-control-sm mb-1" id="fv-select-search" placeholder="Buscar opción…" autocomplete="off">
-                                <select class="form-select form-select-sm" id="fv-select" size="5" style="height:auto; max-height:160px; overflow-y:auto;">
-                                </select>
+                                <div id="fv-checks" class="fv-checks"></div>
                             </div>
                             <!-- Para BDNS (texto libre) -->
                             <div id="fv-text-wrap" style="display:none;">
-                                <input type="text" class="form-control form-control-sm" id="fv-text" placeholder="Código BDNS…">
+                                <input type="text" class="form-control form-control-sm" id="fv-text" placeholder="Código BDNS (p. ej. 930250)">
                             </div>
+                            <div id="fv-hint" class="form-text small mt-1" style="display:none;"></div>
                             <!-- Para Presupuesto (rango) -->
                             <div id="fv-range-wrap" style="display:none;">
                                 <div class="d-flex gap-1">
@@ -736,10 +736,24 @@
         color: white;
     }
 
-    /* Tamaño del selector de opciones en el constructor de filtros */
-    #fv-select option {
-        padding: 4px 8px;
+    /* Lista de casillas del constructor de filtros (se pueden marcar varias opciones) */
+    .fv-checks {
+        max-height: 180px;
+        overflow-y: auto;
+        background: #fff;
+        border: 1px solid #dee2e6;
+        border-radius: .25rem;
+        padding: .25rem .5rem;
     }
+    .fv-check {
+        display: flex;
+        align-items: flex-start;
+        gap: .5rem;
+        padding: 3px 0;
+        font-size: .85rem;
+        cursor: pointer;
+    }
+    .fv-check input { margin-top: .2rem; flex: 0 0 auto; }
 
     /* ===== Tabla Listado ===== */
     .listado-thead th {
@@ -876,8 +890,15 @@
             presupuesto: 'Presupuesto',
         };
 
-        // Estado de filtros activos: { tipo: valor } o { presupuesto: { min, max } }
+        // Estado de filtros activos: { tipo: [valores] } (se puede elegir varios por tipo),
+        // { bdns: 'texto' } o { presupuesto: { min, max } }
         const activeFilters = {};
+        const FILTROS_MULTIPLES = ['estado', 'organismo', 'tipo_ayuda', 'ambito', 'beneficiario',
+                                   'sector', 'tipo_proyecto', 'fondos_europeos'];
+        const pistasFiltro = {
+            estado: '«Abierta» incluye también las de cierre próximo, igual que el contador de arriba. Puedes marcar varias opciones.',
+            bdns: 'Es el código de la Base de Datos Nacional de Subvenciones (aparece en el BOE, el BOPA o infosubvenciones.es). Busca por los primeros dígitos.'
+        };
 
         // ---- Selector de tipo de filtro ----
         document.getElementById('filter-type-select').addEventListener('change', function() {
@@ -886,6 +907,7 @@
             const selectWrap = document.getElementById('fv-select-wrap');
             const textWrap = document.getElementById('fv-text-wrap');
             const rangeWrap = document.getElementById('fv-range-wrap');
+            const hint = document.getElementById('fv-hint');
 
             if (!type) {
                 container.style.display = 'none';
@@ -906,32 +928,39 @@
                 document.getElementById('fv-range-min').value = cur.min || '';
                 document.getElementById('fv-range-max').value = cur.max || '';
             } else {
-                // Construir opciones del selector
-                const opts = (filterOptionsData[type] || []);
-                const fvSelect = document.getElementById('fv-select');
-                fvSelect.innerHTML = opts
-                    .map(opt => `<option value="${opt}"${activeFilters[type] === opt ? ' selected' : ''}>${opt}</option>`)
-                    .join('');
+                // Casillas con las opciones; las ya elegidas aparecen marcadas
+                const elegidas = new Set(activeFilters[type] || []);
+                const checks = document.getElementById('fv-checks');
+                checks.innerHTML = '';
+                (filterOptionsData[type] || []).forEach(opt => {
+                    const etiqueta = document.createElement('label');
+                    etiqueta.className = 'fv-check';
+                    const caja = document.createElement('input');
+                    caja.type = 'checkbox';
+                    caja.value = opt;
+                    caja.checked = elegidas.has(opt);
+                    const texto = document.createElement('span');
+                    texto.textContent = opt;
+                    etiqueta.append(caja, texto);
+                    checks.appendChild(etiqueta);
+                });
                 document.getElementById('fv-select-search').value = '';
                 selectWrap.style.display = 'block';
                 document.getElementById('fv-select-search').focus();
             }
 
+            const pista = pistasFiltro[type] || (FILTROS_MULTIPLES.includes(type) ? 'Puedes marcar varias opciones.' : '');
+            hint.textContent = pista;
+            hint.style.display = pista ? 'block' : 'none';
             container.style.display = 'block';
         });
 
-        // Búsqueda rápida dentro del selector de opciones
+        // Búsqueda rápida dentro de la lista de opciones
         document.getElementById('fv-select-search').addEventListener('input', function() {
             const query = this.value.toLowerCase();
-            const fvSelect = document.getElementById('fv-select');
-            Array.from(fvSelect.options).forEach(opt => {
-                opt.style.display = opt.text.toLowerCase().includes(query) ? '' : 'none';
+            document.querySelectorAll('#fv-checks .fv-check').forEach(el => {
+                el.style.display = el.textContent.toLowerCase().includes(query) ? '' : 'none';
             });
-        });
-
-        // Doble clic en opción = añadir directamente
-        document.getElementById('fv-select').addEventListener('dblclick', function() {
-            document.getElementById('fv-add-btn').click();
         });
 
         // ---- Botón Añadir filtro ----
@@ -949,9 +978,14 @@
                 if (!min && !max) return;
                 activeFilters['presupuesto'] = { min, max };
             } else {
-                const val = document.getElementById('fv-select').value;
-                if (!val) return;
-                activeFilters[type] = val;
+                const marcadas = Array.from(document.querySelectorAll('#fv-checks input:checked')).map(c => c.value);
+                if (marcadas.length) {
+                    activeFilters[type] = marcadas;
+                } else if (activeFilters[type]) {
+                    delete activeFilters[type];   // sin ninguna marcada: se quita el filtro de ese tipo
+                } else {
+                    return;
+                }
             }
 
             // Resetear el selector de tipo
@@ -963,17 +997,26 @@
             loadPrograms();
         });
 
-        // ---- Sync filtros activos → inputs ocultos ----
+        // ---- Sync filtros activos → inputs ocultos (los de varias opciones, como lista JSON) ----
         function syncFiltersToInputs() {
-            ['estado','organismo','tipo_ayuda','ambito','beneficiario','sector','tipo_proyecto','fondos_europeos','bdns'].forEach(id => {
-                document.getElementById(id).value = activeFilters[id] || '';
+            FILTROS_MULTIPLES.forEach(id => {
+                document.getElementById(id).value = activeFilters[id] ? JSON.stringify(activeFilters[id]) : '';
             });
+            document.getElementById('bdns').value = activeFilters['bdns'] || '';
             const pres = activeFilters['presupuesto'] || {};
             document.getElementById('presupuesto_min').value = pres.min || '';
             document.getElementById('presupuesto_max').value = pres.max || '';
         }
 
-        // ---- Renderizar tags de filtros activos ----
+        // Parámetros repetidos para la API: estado=Abierta&estado=Cierre próximo
+        function repetir(nombre, valorJson) {
+            let valores;
+            try { valores = JSON.parse(valorJson); } catch (e) { valores = valorJson ? [valorJson] : []; }
+            if (!Array.isArray(valores)) valores = [valores];
+            return valores.map(v => `${nombre}=${encodeURIComponent(v)}&`).join('');
+        }
+
+        // ---- Renderizar tags de filtros activos (una etiqueta por valor elegido) ----
         function renderFilterTags() {
             const tagsEl = document.getElementById('active-filters-tags');
             const areaEl = document.getElementById('active-filters-area');
@@ -985,28 +1028,38 @@
                 return;
             }
 
+            const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
             areaEl.style.display = 'block';
-            tagsEl.innerHTML = entries.map(([key, value]) => {
-                let displayValue;
+            const etiquetas = [];
+            entries.forEach(([key, value]) => {
+                const label = filterLabels[key] || key;
+                let valores;
                 if (key === 'presupuesto') {
                     const parts = [];
                     if (value.min) parts.push('≥ ' + parseInt(value.min).toLocaleString('es-ES') + ' €');
                     if (value.max) parts.push('≤ ' + parseInt(value.max).toLocaleString('es-ES') + ' €');
-                    displayValue = parts.join(' — ');
+                    valores = [parts.join(' — ')];
                 } else {
-                    displayValue = value;
+                    valores = Array.isArray(value) ? value : [value];
                 }
-                const label = filterLabels[key] || key;
-                return `<span class="filter-tag">
-                    <span class="filter-tag-label">${label}:</span>
-                    <span class="filter-tag-value" title="${displayValue}">${displayValue}</span>
-                    <button type="button" class="filter-tag-remove" data-key="${key}" aria-label="Eliminar filtro ${label}">×</button>
-                </span>`;
-            }).join('');
+                valores.forEach(v => etiquetas.push(
+                    `<span class="filter-tag">
+                    <span class="filter-tag-label">${esc(label)}:</span>
+                    <span class="filter-tag-value" title="${esc(v)}">${esc(v)}</span>
+                    <button type="button" class="filter-tag-remove" data-key="${esc(key)}" data-val="${esc(v)}" aria-label="Quitar ${esc(label)}: ${esc(v)}">×</button>
+                </span>`));
+            });
+            tagsEl.innerHTML = etiquetas.join('');
 
             tagsEl.querySelectorAll('.filter-tag-remove').forEach(btn => {
                 btn.addEventListener('click', function() {
-                    delete activeFilters[this.getAttribute('data-key')];
+                    const key = this.getAttribute('data-key');
+                    if (Array.isArray(activeFilters[key])) {
+                        activeFilters[key] = activeFilters[key].filter(v => v !== this.getAttribute('data-val'));
+                        if (!activeFilters[key].length) delete activeFilters[key];
+                    } else {
+                        delete activeFilters[key];
+                    }
                     syncFiltersToInputs();
                     renderFilterTags();
                     loadPrograms();
@@ -1129,14 +1182,14 @@
             // Construir URL de la API con parámetros
             let url = '/api/programas-financiacion?';
             if (search) url += `search=${encodeURIComponent(search)}&`;
-            if (estado) url += `estado=${encodeURIComponent(estado)}&`;
-            if (organismo) url += `organismo=${encodeURIComponent(organismo)}&`;
-            if (tipo_ayuda) url += `tipo_ayuda=${encodeURIComponent(tipo_ayuda)}&`;
-            if (ambito) url += `ambito=${encodeURIComponent(ambito)}&`;
-            if (beneficiario) url += `beneficiario=${encodeURIComponent(beneficiario)}&`;
-            if (sector) url += `sector=${encodeURIComponent(sector)}&`;
-            if (tipo_proyecto) url += `tipo_proyecto=${encodeURIComponent(tipo_proyecto)}&`;
-            if (fondos_europeos) url += `fondos_europeos=${encodeURIComponent(fondos_europeos)}&`;
+            url += repetir('estado', estado);
+            url += repetir('organismo', organismo);
+            url += repetir('tipo_ayuda', tipo_ayuda);
+            url += repetir('ambito', ambito);
+            url += repetir('beneficiario', beneficiario);
+            url += repetir('sector', sector);
+            url += repetir('tipo_proyecto', tipo_proyecto);
+            url += repetir('fondos_europeos', fondos_europeos);
             if (presupuesto_min) url += `presupuesto_min=${encodeURIComponent(presupuesto_min)}&`;
             if (presupuesto_max) url += `presupuesto_max=${encodeURIComponent(presupuesto_max)}&`;
             // Añadir parámetro BDNS
