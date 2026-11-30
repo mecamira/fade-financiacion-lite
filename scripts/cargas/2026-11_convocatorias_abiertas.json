@@ -61,7 +61,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.enisa.es/servicios/financiacion/startups-y-pymes",
         "bases_reguladoras": null,
-        "bases": null,
         "extracto": null
       }
     },
@@ -122,7 +121,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.cdti.es/ayudas/linea-directa-de-innovacion",
         "bases_reguladoras": "https://www.cdti.es/sites/default/files/2026-09/3._lic_2026_07.pdf",
-        "bases": "https://www.cdti.es/sites/default/files/2026-09/3._lic_2026_07.pdf",
         "extracto": null
       }
     },
@@ -182,7 +180,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.cdti.es/ayudas/linea-directa-de-expansion",
         "bases_reguladoras": "https://www.cdti.es/sites/default/files/2026-02/4._lica_2026_02.pdf",
-        "bases": "https://www.cdti.es/sites/default/files/2026-02/4._lica_2026_02.pdf",
         "extracto": null
       }
     },
@@ -247,7 +244,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.cdti.es/ayudas/proyectos-de-innovacion-fempa",
         "bases_reguladoras": "https://www.cdti.es/sites/default/files/2026-02/6._idf_innovacion_2026_02.pdf",
-        "bases": "https://www.cdti.es/sites/default/files/2026-02/6._idf_innovacion_2026_02.pdf",
         "extracto": null
       }
     },
@@ -308,7 +304,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.cdti.es/ayudas/proyectos-de-inversion-fempa",
         "bases_reguladoras": "https://www.cdti.es/sites/default/files/2026-02/7._lif_inversion_2026_02.pdf",
-        "bases": "https://www.cdti.es/sites/default/files/2026-02/7._lif_inversion_2026_02.pdf",
         "extracto": null
       }
     },
@@ -364,7 +359,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.cdti.es/ayudas/eurostars-3-2026-cod10",
         "bases_reguladoras": null,
-        "bases": null,
         "extracto": null
       }
     },
@@ -419,7 +413,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.cdti.es/innvierte",
         "bases_reguladoras": "https://www.cdti.es/sites/default/files/2024-08/20240807_cdti_innvierte_procedimiento_homologacion.pdf",
-        "bases": "https://www.cdti.es/sites/default/files/2024-08/20240807_cdti_innvierte_procedimiento_homologacion.pdf",
         "extracto": null
       }
     },
@@ -479,7 +472,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.ico.es/web/guest/ico-empresas-y-emprendedores",
         "bases_reguladoras": "https://www.ico.es/documents/20124/39709/Ficha+larga+Empresas+y+emprendedores+II.pdf/3121c305-e262-cfb5-95ee-962a7bf0eb8f?t=1629206762128",
-        "bases": "https://www.ico.es/documents/20124/39709/Ficha+larga+Empresas+y+emprendedores+II.pdf/3121c305-e262-cfb5-95ee-962a7bf0eb8f?t=1629206762128",
         "extracto": null
       }
     },
@@ -535,7 +527,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.ico.es/web/guest/ico/ico-credito-comercial",
         "bases_reguladoras": "https://www.ico.es/documents/20124/39715/ficha+larga+credito+comercial+II.pdf/1c11b724-c631-63b7-c568-d38ec66f7e99?t=1629207079805",
-        "bases": "https://www.ico.es/documents/20124/39715/ficha+larga+credito+comercial+II.pdf/1c11b724-c631-63b7-c568-d38ec66f7e99?t=1629207079805",
         "extracto": null
       }
     },
@@ -591,7 +582,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.ico.es/web/guest/ico/ico-exportadores-corto-plazo",
         "bases_reguladoras": "https://www.ico.es/documents/20124/39724/FICHA+LARGA+EXPORTADORES+2022.pdf/c76b1f4c-3607-9a58-730f-5e91294b2d4c?t=1643110590371",
-        "bases": "https://www.ico.es/documents/20124/39724/FICHA+LARGA+EXPORTADORES+2022.pdf/c76b1f4c-3607-9a58-730f-5e91294b2d4c?t=1643110590371",
         "extracto": null
       }
     },
@@ -649,7 +639,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.ico.es/web/guest/ico/ico-garantia-sgr",
         "bases_reguladoras": "https://www.ico.es/documents/20124/39712/Ficha+informativa++ICO+Garantia+SGR.pdf/a146ffe5-62e4-baa1-15f3-6047a90de722?t=1672219024762",
-        "bases": "https://www.ico.es/documents/20124/39712/Ficha+informativa++ICO+Garantia+SGR.pdf/a146ffe5-62e4-baa1-15f3-6047a90de722?t=1672219024762",
         "extracto": null
       }
     },
@@ -706,7 +695,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.ico.es/web/guest/ico/ico-internacional",
         "bases_reguladoras": "https://www.ico.es/documents/20124/39724/INTERNACIONAL+TRAMO+I+2021+FICHA+LARGA_con+hiperv%C3%ADnculo+OK.pdf/9d5b312f-1d7f-52c2-4ad0-245995ed70df?t=1638525527072",
-        "bases": "https://www.ico.es/documents/20124/39724/INTERNACIONAL+TRAMO+I+2021+FICHA+LARGA_con+hiperv%C3%ADnculo+OK.pdf/9d5b312f-1d7f-52c2-4ad0-245995ed70df?t=1638525527072",
         "extracto": null
       }
     },
@@ -762,7 +750,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.ico.es/web/guest/ico/progama-ico-mediacion-banca-internacional",
         "bases_reguladoras": "https://www.ico.es/documents/20124/39724/Mediacion+Canal+Internacional.pdf/3840c5a0-4988-faae-d34b-bd4641963e16?t=1629289474302",
-        "bases": "https://www.ico.es/documents/20124/39724/Mediacion+Canal+Internacional.pdf/3840c5a0-4988-faae-d34b-bd4641963e16?t=1629289474302",
         "extracto": null
       }
     },
@@ -819,7 +806,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.ico.es/web/guest/ico/ico-red.es-acelera",
         "bases_reguladoras": "https://www.ico.es/documents/20124/39721/FICHA+ACELERA+II.pdf/8e720717-3e35-abd3-9a12-af813d159a90?t=1629208512349",
-        "bases": "https://www.ico.es/documents/20124/39721/FICHA+ACELERA+II.pdf/8e720717-3e35-abd3-9a12-af813d159a90?t=1629208512349",
         "extracto": null
       }
     },
@@ -877,7 +863,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.idepa.es/detalle-ayuda/-/asset_publisher/EorU9gEBOv3g/content/ayuda-no-idepa-ley-de-incentivos-economicos-regionales-lir-zona-de-promocion-economica-de-asturias-zpe-",
         "bases_reguladoras": "https://www.boe.es/eli/es/rd/2008/02/08/163/con",
-        "bases": "https://www.boe.es/eli/es/rd/2008/02/08/163/con",
         "extracto": null
       }
     },
@@ -936,7 +921,6 @@
         "url_bdns": null,
         "convocatoria": "https://asturgar.com/service/linea-de-avales-tecnicos/",
         "bases_reguladoras": null,
-        "bases": null,
         "extracto": null
       }
     },
@@ -995,7 +979,6 @@
         "url_bdns": null,
         "convocatoria": "https://asturgar.com/prestamos-financiacion-aquisgran/",
         "bases_reguladoras": null,
-        "bases": null,
         "extracto": null
       }
     },
@@ -1049,7 +1032,6 @@
         "url_bdns": null,
         "convocatoria": "https://asturgar.com/service/anticipo-subvencion/",
         "bases_reguladoras": null,
-        "bases": null,
         "extracto": null
       }
     },
@@ -1106,7 +1088,6 @@
         "url_bdns": null,
         "convocatoria": "https://srp.es/",
         "bases_reguladoras": null,
-        "bases": null,
         "extracto": null
       }
     },
@@ -1162,7 +1143,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.idepa.es/detalle-ayuda/-/asset_publisher/EorU9gEBOv3g/content/ayuda-no-idepa-fondo-de-capital-riesgo-del-ayuntamiento-de-gijon-gijon-invierte-",
         "bases_reguladoras": null,
-        "bases": null,
         "extracto": null
       }
     },
@@ -1218,7 +1198,6 @@
         "url_bdns": null,
         "convocatoria": "https://www.microbank.com/es/productos/negocios-convenio.html",
         "bases_reguladoras": null,
-        "bases": null,
         "extracto": null
       }
     },
@@ -1274,7 +1253,6 @@
         "url_bdns": null,
         "convocatoria": null,
         "bases_reguladoras": null,
-        "bases": null,
         "extracto": null
       }
     }

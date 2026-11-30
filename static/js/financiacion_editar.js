@@ -60,6 +60,23 @@ document.addEventListener('DOMContentLoaded', function() {
         placeholder: "Escribe y presiona Enter..."
     });
 
+    // Casilla «Todos los sectores»: añade (o quita) todos los sectores como etiquetas separadas
+    (function () {
+        const todos = OPCIONES_PREDEFINIDAS.sectores_todos;
+        const casilla = document.getElementById('edit-sectores-todos');
+        const actuales = () => new Set(tagifyInstances.sectores.value.map(t => t.value));
+        const sincronizar = () => { const a = actuales(); casilla.checked = todos.every(s => a.has(s)); };
+        casilla.addEventListener('change', () => {
+            const a = actuales();
+            if (casilla.checked) tagifyInstances.sectores.addTags(todos.filter(s => !a.has(s)));
+            else tagifyInstances.sectores.removeTags(todos.filter(s => a.has(s)));   // las etiquetas propias se conservan
+            sincronizar();
+        });
+        // Si se añaden o quitan etiquetas a mano, o se carga una convocatoria, la casilla se actualiza sola
+        ['add', 'remove', 'removeAllTags'].forEach(ev => tagifyInstances.sectores.on(ev, sincronizar));
+        sincronizar();
+    })();
+
     // Configuración para tipo_proyecto
     tagifyInstances.tipo_proyecto = new Tagify(document.getElementById('edit-tipo-proyecto'), {
         whitelist: OPCIONES_PREDEFINIDAS.tipo_proyecto,

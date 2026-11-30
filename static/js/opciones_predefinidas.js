@@ -96,6 +96,15 @@ const OPCIONES_PREDEFINIDAS = {
         "Personas con discapacidad"
     ],
 
+    // Sectores que usa la herramienta (los mismos que el extractor y los filtros del dashboard).
+    // La casilla «Todos los sectores» del editor los añade todos como etiquetas separadas.
+    sectores_todos: [
+        "General/Multisectorial", "I+D+i", "Tecnología/Digital", "Industria/Manufactura", "Salud/Sanidad",
+        "Agricultura/Ganadería/Silvicultura/Pesca", "Energía/Sostenibilidad", "Construcción", "Turismo/Hostelería",
+        "Cultura/Creativo", "Transporte/Logística", "Servicios profesionales", "Comercio", "Educación", "Defensa",
+        "Administración Pública"
+    ],
+
     sectores: [
         // Códigos CNAE oficiales de la BDNS
         "01 - Agricultura, ganadería, caza y servicios relacionados con las mismas",
