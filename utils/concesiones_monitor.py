@@ -189,23 +189,9 @@ def _md(texto):
 
 
 def _enviar_telegram(texto):
-    """Envía un mensaje por Telegram. False si no está configurado o falla."""
-    token = os.environ.get('TELEGRAM_BOT_TOKEN')
-    chat_id = os.environ.get('TELEGRAM_CHAT_ID')
-    if not token or not chat_id:
-        logger.info("Telegram no configurado (TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID); se omite notificación")
-        return False
-    try:
-        resp = requests.post(
-            f"https://api.telegram.org/bot{token}/sendMessage",
-            json={'chat_id': chat_id, 'text': texto, 'parse_mode': 'Markdown'},
-            timeout=15,
-        )
-        resp.raise_for_status()
-        return True
-    except Exception as e:
-        logger.error(f"Error enviando notificación Telegram: {e}")
-        return False
+    """Envía un aviso a todos los chats autorizados (ver utils/telegram_bot.py). False si no llega a ninguno."""
+    from utils import telegram_bot
+    return telegram_bot.enviar_a_todos(texto, parse_mode='Markdown')
 
 
 def notificar_telegram(resueltas):

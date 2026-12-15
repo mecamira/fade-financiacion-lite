@@ -219,7 +219,7 @@ def admin_logout():
 # ============================================================================
 
 # Rutas accesibles sin sesión de socio aunque el acceso sea obligatorio
-RUTAS_SIN_SESION_SOCIO = {'acceso_socios', 'admin_login', 'admin_logout', 'health_check', 'static'}
+RUTAS_SIN_SESION_SOCIO = {'acceso_socios', 'admin_login', 'admin_logout', 'health_check', 'static', 'telegram_webhook'}
 
 
 def _destino_valido(ruta):
@@ -281,6 +281,23 @@ def acceso_socios():
     respuesta = redirect(destino if _destino_valido(destino.split('?')[0]) else url_for('dashboard'))
     respuesta.delete_cookie('destino_fade')
     return respuesta
+
+
+@app.route('/telegram/<ruta>', methods=['POST'])
+def telegram_webhook(ruta):
+    """Telegram avisa aquí de cada mensaje que recibe el bot (ver utils/telegram_bot.py).
+    Solo se atiende si la ruta y la cabecera secreta corresponden a un bot configurado."""
+    import hmac
+    from utils import telegram_bot
+    bot = telegram_bot.bot_por_ruta(ruta)
+    cabecera = request.headers.get('X-Telegram-Bot-Api-Secret-Token', '')
+    if not bot or not hmac.compare_digest(cabecera, bot['secreto']):
+        return '', 404
+    try:
+        telegram_bot.procesar(bot, request.get_json(silent=True) or {})
+    except Exception:
+        logger.exception("Error en el webhook de Telegram")
+    return '', 200      # siempre 200: si no, Telegram reintenta la misma actualización
 
 
 @app.route('/guia')
@@ -714,6 +731,11 @@ def guardar_programa():
             return jsonify({'success': False, 'error': 'Error interno al guardar el programa. Revisa los logs.'}), 500
 
         logger.info(f"Programa guardado exitosamente: {programa_id}")
+        try:
+            from utils import telegram_bot
+            telegram_bot.notificar_actividad('nueva', dict(data, id=programa_id), session.get('admin_username'))
+        except Exception as e:
+            logger.warning(f"Aviso de Telegram (nueva convocatoria) no enviado: {e}")
         return jsonify({
             'success': True,
             'programa_id': programa_id,
@@ -764,6 +786,7 @@ def actualizar_programa(programa_id):
         
         # Actualizar en base de datos
         forzar = bool(data.pop('forzar_duplicado', False))
+        antes = financing_dashboard.get_programa_by_id(programa_id)
         try:
             success = financing_dashboard.actualizar_programa(programa_id, data, permitir_duplicado=forzar)
         except financing_dashboard.ProgramaDuplicado as e:
@@ -774,6 +797,13 @@ def actualizar_programa(programa_id):
             return jsonify({'success': False, 'error': 'Programa no encontrado'}), 404
         
         logger.info(f"Programa actualizado exitosamente: {programa_id}")
+        try:
+            from utils import telegram_bot
+            cambios = telegram_bot.diferencias(antes or {}, data) if antes else []
+            if cambios:   # guardar sin cambiar nada no avisa
+                telegram_bot.notificar_actividad('modificada', dict(data, id=programa_id), session.get('admin_username'), cambios)
+        except Exception as e:
+            logger.warning(f"Aviso de Telegram (modificación) no enviado: {e}")
         return jsonify({
             'success': True,
             'message': 'Programa actualizado exitosamente'
@@ -790,12 +820,19 @@ def eliminar_programa(programa_id):
     """Eliminar un programa"""
     try:
         # Eliminar de base de datos
+        antes = financing_dashboard.get_programa_by_id(programa_id)
         success = financing_dashboard.eliminar_programa(programa_id)
         
         if not success:
             return jsonify({'success': False, 'error': 'Programa no encontrado'}), 404
         
         logger.info(f"Programa eliminado exitosamente: {programa_id}")
+        try:
+            from utils import telegram_bot
+            if antes:
+                telegram_bot.notificar_actividad('eliminada', antes, session.get('admin_username'))
+        except Exception as e:
+            logger.warning(f"Aviso de Telegram (eliminación) no enviado: {e}")
         return jsonify({
             'success': True,
             'message': 'Programa eliminado exitosamente'
@@ -820,6 +857,14 @@ def marcar_interes_fade(programa_id):
         logger.error(f"Error al marcar interés de {programa_id}: {e}")
         return jsonify({'success': False, 'error': 'Error interno al guardar'}), 500
     logger.info(f"Interés FADE de {programa_id} = {datos['valor']} — {session.get('admin_username')}")
+    try:
+        from utils import telegram_bot
+        p = financing_dashboard.get_programa_by_id(programa_id)
+        if p:
+            telegram_bot.notificar_actividad('interes', p, session.get('admin_username'),
+                                             detalle='Marcada como interesante' if datos['valor'] else 'Desmarcada')
+    except Exception as e:
+        logger.warning(f"Aviso de Telegram (interés) no enviado: {e}")
     return jsonify({'success': True, 'interes_fade': datos['valor']})
 
 
@@ -829,6 +874,7 @@ def guardar_datos_manuales(programa_id):
     if not session.get('admin_logged_in'):
         return jsonify({'success': False, 'error': 'Sesión de administración caducada. Vuelve a entrar.'}), 401
     datos = request.get_json(silent=True) or {}
+    previo = financing_dashboard.get_programa_by_id(programa_id) or {}
     try:
         programa = financing_dashboard.guardar_datos_manuales(
             programa_id, datos.get('ampliaciones_credito'), datos.get('resoluciones_manuales'),
@@ -841,6 +887,20 @@ def guardar_datos_manuales(programa_id):
     if programa is None:
         return jsonify({'success': False, 'error': 'Programa no encontrado'}), 404
     logger.info(f"Datos manuales de {programa_id} actualizados por {session.get('admin_username')}")
+    try:
+        from utils import telegram_bot
+        ya = {x.get('id') for x in (previo.get('ampliaciones_credito') or [])}
+        for x in programa.get('ampliaciones_credito') or []:
+            if x.get('id') not in ya:
+                telegram_bot.notificar_actividad('ampliacion', programa, session.get('admin_username'),
+                                                 detalle=f"+ {x.get('importe'):,.0f} € ({x.get('fecha')})".replace(',', '.'))
+        ya = {x.get('id') for x in (previo.get('resoluciones_manuales') or [])}
+        for x in programa.get('resoluciones_manuales') or []:
+            if x.get('id') not in ya:
+                telegram_bot.notificar_actividad('resolucion', programa, session.get('admin_username'),
+                                                 detalle=f"{(x.get('tipo') or '').capitalize()} del {x.get('fecha')}")
+    except Exception as e:
+        logger.warning(f"Aviso de Telegram (datos manuales) no enviado: {e}")
     return jsonify({'success': True, 'ampliaciones_credito': programa['ampliaciones_credito'],
                     'resoluciones_manuales': programa['resoluciones_manuales']})
 

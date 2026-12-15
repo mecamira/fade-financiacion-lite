@@ -48,3 +48,7 @@ nginx/ssl/*.key
 *.tar.gz
 *.zip
 backups/
+
+# Estado del bot de Telegram y registro de actividad (se generan en el servidor)
+data/.telegram_estado.sqlite*
+data/actividad.jsonl
