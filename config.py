@@ -25,6 +25,9 @@ class Config:
     SOCIOS_JWT_SECRET = os.environ.get('SOCIOS_JWT_SECRET', '')
     SOCIOS_ACCESO_OBLIGATORIO = os.environ.get('SOCIOS_ACCESO_OBLIGATORIO', '0') == '1'
     SOCIOS_LOGIN_URL = os.environ.get('SOCIOS_LOGIN_URL') or 'https://fade.es/login/'
+    # Página de la zona privada que entrega al socio con su token firmado. Si no hay sesión en
+    # fade.es, ella misma lleva al login y, tras el login, vuelve a ella y de ahí a /acceso.
+    SOCIOS_ENTRADA_URL = os.environ.get('SOCIOS_ENTRADA_URL') or 'https://fade.es/zona-privada/buscador-de-subvenciones/'
     
     # Base de datos (JSON file)
     BASE_DIR = os.path.abspath(os.path.dirname(__file__))

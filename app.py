@@ -244,8 +244,11 @@ def exigir_sesion_socio():
         return None
     if request.path.startswith('/api/'):
         return jsonify({'error': 'Sesión caducada. Accede desde la zona privada de fade.es.'}), 401
-    respuesta = redirect(app.config['SOCIOS_LOGIN_URL'])
-    if request.method == 'GET' and _destino_valido(request.path):
+    # Con enlace profundo (ficha de un correo) se va a la entrada de la zona privada, que lleva al login
+    # si hace falta y vuelve con el token; sin él, al login como siempre
+    destino_valido = request.method == 'GET' and _destino_valido(request.path)
+    respuesta = redirect(app.config['SOCIOS_ENTRADA_URL'] if destino_valido else app.config['SOCIOS_LOGIN_URL'])
+    if destino_valido:
         # Enlace profundo (p. ej. la ficha de un correo): se recuerda 30 min para llevar al socio
         # allí cuando vuelva de fade.es con su enlace firmado
         destino = request.path + (('?' + request.query_string.decode('utf-8', 'ignore')) if request.query_string else '')
