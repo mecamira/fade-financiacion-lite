@@ -162,5 +162,6 @@ vuelve a quedar abierta), y que Intermark restaure el iframe si hiciera falta.
 | `SOCIOS_JWT_SECRET` | clave | Clave compartida con fade.es para validar los enlaces. |
 | `SOCIOS_ACCESO_OBLIGATORIO` | `0` / `1` | `1` = solo socios (vía zona privada) y admins. |
 | `SOCIOS_LOGIN_URL` | opcional | Adónde se envía a quien no tiene acceso (por defecto `https://fade.es/login/`). |
+| `SOCIOS_ENTRADA_URL` | opcional | URL de fade.es que genera el token, usada en los enlaces directos (por defecto `https://fade.es/?fade_financiacion=1`). |
 
 La sesión del socio dura 12 horas. Después vuelve a entrar desde la zona privada.
