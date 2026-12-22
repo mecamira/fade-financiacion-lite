@@ -35,6 +35,7 @@
 
     const urlFicha = location.origin + '/financiacion/programa/' + encodeURIComponent(P.id);
     const urlCabecera = location.origin + '/static/images/fade_email_cabecera.png';
+    const urlBoton = location.origin + '/static/images/fade_email_boton.png';
     const URL_ALTA = 'https://fade.es/login/';
 
     // ------------------------------------------------------------------ textos automáticos
@@ -147,7 +148,9 @@
     const ANCHO = 640, FUENTE = 'font-family:Arial,Helvetica,sans-serif;', BORDE = '1px solid #D5E3EE';
     const TABLA = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
     const estilo = (px, color, extra) => `${FUENTE}font-size:${px}px;line-height:${Math.round(px * 1.5)}px;mso-line-height-rule:exactly;color:${color};${extra || ''}`;
-    const parr = (html, margen, px, color, extra) => `<p style="margin:${margen || '0 0 14px 0'};${estilo(px || 15, color || TEXTO, extra)}">${html}</p>`;
+    const parr = (html, px, color, extra) => `<p style="margin:0;${estilo(px || 15, color || TEXTO, extra)}">${html}</p>`;
+    // Outlook clásico descarta los márgenes de los párrafos al pegar: la separación va como relleno de celda
+    const fila = (html, debajo) => `<tr><td style="padding:0 0 ${debajo === undefined ? 14 : debajo}px 0;">${html}</td></tr>\n`;
     const enlaceA = (url, texto) => `<a href="${esc(url)}" style="color:${AZUL};font-weight:bold;">${texto}</a>`;
 
     function htmlCorreo(o) {
@@ -158,27 +161,22 @@
 
         const filas = o.tarjeta ? filasDatos().map(([k, v, color]) => `
       <tr>
-        <td width="150" valign="top" style="width:150px;padding:5px 12px 5px 0;">${parr(esc(k), '0', 13, GRIS)}</td>
-        <td valign="top" style="padding:5px 0;">${parr(esc(v), '0', 14, color || TEXTO, 'font-weight:bold;')}</td>
+        <td width="150" valign="top" style="width:150px;padding:5px 12px 5px 0;">${parr(esc(k), 13, GRIS)}</td>
+        <td valign="top" style="padding:5px 0;">${parr(esc(v), 14, color || TEXTO, 'font-weight:bold;')}</td>
       </tr>`).join('') : '';
 
         const tarjeta = o.tarjeta ? `
 <table ${TABLA} width="100%" style="width:100%;border-collapse:collapse;">
   <tr><td bgcolor="#F5FAFE" style="background:#F5FAFE;border-top:${BORDE};border-right:${BORDE};border-bottom:${BORDE};border-left:4px solid ${AZUL};padding:14px 18px;">
-    ${parr(esc(nombre), '0 0 8px 0', 16, AZUL_OSC, 'font-weight:bold;')}
+    <table ${TABLA} width="100%" style="width:100%;border-collapse:collapse;">${fila(parr(esc(nombre), 16, AZUL_OSC, 'font-weight:bold;'), 8)}</table>
     <table ${TABLA} width="100%" style="width:100%;border-collapse:collapse;">${filas}
     </table>
   </td></tr>
-</table>
-${parr('&nbsp;', '0', 12, TEXTO)}` : '';
+</table>` : '';
 
-        const boton = `
-<table ${TABLA} style="border-collapse:separate;">
-  <tr><td bgcolor="${AZUL}" align="center" style="background:${AZUL};border-radius:6px;padding:12px 26px;">
-    ${parr(`<a href="${esc(urlFicha)}" style="color:#FFFFFF;text-decoration:none;font-weight:bold;"><span style="color:#FFFFFF;text-decoration:none;">Ver la ficha completa en el Buscador &rarr;</span></a>`, '0', 15, '#FFFFFF')}
-  </td></tr>
-</table>
-${parr(`¿No ves el botón? ${enlaceA(urlFicha, 'Abre la ficha aquí')}.`, '8px 0 20px 0', 12, GRIS)}`;
+        // El botón es una imagen: el modo oscuro de Outlook recolorea el texto y lo dejaba ilegible
+        const boton = `<a href="${esc(urlFicha)}" style="text-decoration:none;"><img src="${urlBoton}" alt="Ver la ficha completa en el Buscador" width="320" height="46" style="display:block;border:0;width:320px;height:46px;${FUENTE}font-size:15px;font-weight:bold;color:${AZUL};"></a>`;
+        const sinBoton = parr(`¿No ves el botón? ${enlaceA(urlFicha, 'Abre la ficha aquí')}.`, 12, GRIS);
 
         const acceso = [
             o.pdf ? 'Tienes toda la información en el PDF de resumen adjunto.' : '',
@@ -191,16 +189,10 @@ ${parr(`¿No ves el botón? ${enlaceA(urlFicha, 'Abre la ficha aquí')}.`, '8px 
         return `<table ${TABLA} width="${ANCHO}" style="width:${ANCHO}px;max-width:100%;border-collapse:collapse;">
 <tr><td style="padding:0;">${cabecera}</td></tr>
 <tr><td style="border-left:${BORDE};border-right:${BORDE};border-bottom:${BORDE};padding:22px 24px;">
-${parr(esc(o.saludo))}
-${o.p1 ? parr(parrafos(o.p1)) : ''}
-${o.p2 ? parr(parrafos(o.p2)) : ''}
-${o.nota ? parr(parrafos(o.nota)) : ''}
-${tarjeta}${boton}
-${parr(esc(acceso))}
-${alta}
-${parr(parrafos(o.firma), '18px 0 0 0')}
+<table ${TABLA} width="100%" style="width:100%;border-collapse:collapse;">
+${fila(parr(esc(o.saludo)))}${o.p1 ? fila(parr(parrafos(o.p1))) : ''}${o.p2 ? fila(parr(parrafos(o.p2))) : ''}${o.nota ? fila(parr(parrafos(o.nota))) : ''}${tarjeta ? fila(tarjeta, 18) : ''}${fila(boton, 8)}${fila(sinBoton, 20)}${fila(parr(esc(acceso)))}${alta ? fila(alta) : ''}${fila(parr(parrafos(o.firma)), 0)}</table>
 </td></tr>
-<tr><td style="padding:10px 4px 0 4px;">${parr('Información orientativa: confirma siempre los requisitos y plazos en las bases oficiales.', '0', 11, GRIS)}</td></tr>
+<tr><td style="padding:10px 4px 0 4px;">${parr('Información orientativa: confirma siempre los requisitos y plazos en las bases oficiales.', 11, GRIS)}</td></tr>
 </table>`;
     }
 
