@@ -142,35 +142,43 @@
         };
     }
 
+    // Outlook clásico dibuja los correos con el motor de Word: ignora max-width, el relleno de los <div> y no
+    // hereda la fuente dentro de las tablas. Por eso todo va en tablas de ancho fijo y cada texto lleva su estilo.
+    const ANCHO = 640, FUENTE = 'font-family:Arial,Helvetica,sans-serif;', BORDE = '1px solid #D5E3EE';
+    const TABLA = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
+    const estilo = (px, color, extra) => `${FUENTE}font-size:${px}px;line-height:${Math.round(px * 1.5)}px;mso-line-height-rule:exactly;color:${color};${extra || ''}`;
+    const parr = (html, margen, px, color, extra) => `<p style="margin:${margen || '0 0 14px 0'};${estilo(px || 15, color || TEXTO, extra)}">${html}</p>`;
+    const enlaceA = (url, texto) => `<a href="${esc(url)}" style="color:${AZUL};font-weight:bold;">${texto}</a>`;
+
     function htmlCorreo(o) {
-        const p = 'margin:0 0 14px 0;';
         const nombre = P.nombre_coloquial || P.nombre || 'Convocatoria';
 
         // Imagen con el fondo azul y el logo ya incluidos: no depende de los fondos CSS, que muchos clientes eliminan
-        const cabecera = `<img src="${urlCabecera}" alt="FADE · Buscador de subvenciones" width="640" style="display:block;width:100%;max-width:640px;height:auto;border:0;background:${AZUL};color:#FFFFFF;font-family:Arial,Helvetica,sans-serif;font-size:16px;">`;
+        const cabecera = `<img src="${urlCabecera}" alt="FADE · Buscador de subvenciones" width="${ANCHO}" style="display:block;width:100%;max-width:${ANCHO}px;height:auto;border:0;background:${AZUL};color:#FFFFFF;${FUENTE}font-size:16px;">`;
 
         const filas = o.tarjeta ? filasDatos().map(([k, v, color]) => `
       <tr>
-        <td valign="top" style="padding:7px 12px 7px 0;color:${GRIS};font-size:13px;white-space:nowrap;width:150px;">${esc(k)}</td>
-        <td valign="top" style="padding:7px 0;color:${color || TEXTO};font-size:14px;font-weight:bold;">${esc(v)}</td>
+        <td width="150" valign="top" style="width:150px;padding:5px 12px 5px 0;">${parr(esc(k), '0', 13, GRIS)}</td>
+        <td valign="top" style="padding:5px 0;">${parr(esc(v), '0', 14, color || TEXTO, 'font-weight:bold;')}</td>
       </tr>`).join('') : '';
 
         const tarjeta = o.tarjeta ? `
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px 0;border:1px solid #D5E3EE;border-left:4px solid ${AZUL};border-radius:6px;background:#F5FAFE;">
-  <tr><td bgcolor="#F5FAFE" style="padding:16px 18px;background:#F5FAFE;">
-    <div style="font-size:16px;font-weight:bold;color:${AZUL_OSC};margin:0 0 8px 0;">${esc(nombre)}</div>
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">${filas}
+<table ${TABLA} width="100%" style="width:100%;border-collapse:collapse;">
+  <tr><td bgcolor="#F5FAFE" style="background:#F5FAFE;border-top:${BORDE};border-right:${BORDE};border-bottom:${BORDE};border-left:4px solid ${AZUL};padding:14px 18px;">
+    ${parr(esc(nombre), '0 0 8px 0', 16, AZUL_OSC, 'font-weight:bold;')}
+    <table ${TABLA} width="100%" style="width:100%;border-collapse:collapse;">${filas}
     </table>
   </td></tr>
-</table>` : '';
+</table>
+${parr('&nbsp;', '0', 12, TEXTO)}` : '';
 
         const boton = `
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px 0;">
-  <tr><td bgcolor="${AZUL}" align="center" style="background:${AZUL};border-radius:6px;padding:13px 26px;">
-    <a href="${esc(urlFicha)}" style="color:#FFFFFF;font-weight:bold;font-size:15px;text-decoration:none;font-family:Arial,Helvetica,sans-serif;"><span style="color:#FFFFFF;text-decoration:none;">Ver la ficha completa en el Buscador &rarr;</span></a>
+<table ${TABLA} style="border-collapse:separate;">
+  <tr><td bgcolor="${AZUL}" align="center" style="background:${AZUL};border-radius:6px;padding:12px 26px;">
+    ${parr(`<a href="${esc(urlFicha)}" style="color:#FFFFFF;text-decoration:none;font-weight:bold;"><span style="color:#FFFFFF;text-decoration:none;">Ver la ficha completa en el Buscador &rarr;</span></a>`, '0', 15, '#FFFFFF')}
   </td></tr>
 </table>
-<p style="margin:-10px 0 20px 0;font-size:12px;color:${GRIS};">¿No ves el botón? <a href="${esc(urlFicha)}" style="color:${AZUL};font-weight:bold;">Abre la ficha aquí</a>.</p>`;
+${parr(`¿No ves el botón? ${enlaceA(urlFicha, 'Abre la ficha aquí')}.`, '8px 0 20px 0', 12, GRIS)}`;
 
         const acceso = [
             o.pdf ? 'Tienes toda la información en el PDF de resumen adjunto.' : '',
@@ -178,23 +186,22 @@
             'El acceso al Área Privada de FADE es un beneficio exclusivo para socios.'
         ].filter(Boolean).join(' ');
 
-        const alta = o.alta
-            ? `<p style="${p}">¿Todavía no tienes acceso? Puedes darte de alta <a href="${URL_ALTA}" style="color:${AZUL};font-weight:bold;">aquí</a>.</p>` : '';
+        const alta = o.alta ? parr(`¿Todavía no tienes acceso? Puedes darte de alta ${enlaceA(URL_ALTA, 'aquí')}.`) : '';
 
-        return `<div style="font-family:Arial,Helvetica,sans-serif;color:${TEXTO};font-size:15px;line-height:1.55;max-width:640px;">
-${cabecera}
-<div style="border:1px solid #D5E3EE;border-top:0;padding:22px 24px;">
-<p style="${p}">${esc(o.saludo)}</p>
-${o.p1 ? `<p style="${p}">${parrafos(o.p1)}</p>` : ''}
-${o.p2 ? `<p style="${p}">${parrafos(o.p2)}</p>` : ''}
-${o.nota ? `<p style="${p}">${parrafos(o.nota)}</p>` : ''}
+        return `<table ${TABLA} width="${ANCHO}" style="width:${ANCHO}px;max-width:100%;border-collapse:collapse;">
+<tr><td style="padding:0;">${cabecera}</td></tr>
+<tr><td style="border-left:${BORDE};border-right:${BORDE};border-bottom:${BORDE};padding:22px 24px;">
+${parr(esc(o.saludo))}
+${o.p1 ? parr(parrafos(o.p1)) : ''}
+${o.p2 ? parr(parrafos(o.p2)) : ''}
+${o.nota ? parr(parrafos(o.nota)) : ''}
 ${tarjeta}${boton}
-<p style="${p}">${esc(acceso)}</p>
+${parr(esc(acceso))}
 ${alta}
-<p style="margin:18px 0 0 0;">${parrafos(o.firma)}</p>
-</div>
-<p style="font-size:11px;color:${GRIS};margin:10px 4px 0 4px;">Información orientativa: confirma siempre los requisitos y plazos en las bases oficiales.</p>
-</div>`;
+${parr(parrafos(o.firma), '18px 0 0 0')}
+</td></tr>
+<tr><td style="padding:10px 4px 0 4px;">${parr('Información orientativa: confirma siempre los requisitos y plazos en las bases oficiales.', '0', 11, GRIS)}</td></tr>
+</table>`;
     }
 
     function textoCorreo(o) {
