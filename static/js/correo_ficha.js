@@ -34,7 +34,8 @@
     const sinAnio = d => d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
 
     const urlFicha = location.origin + '/financiacion/programa/' + encodeURIComponent(P.id);
-    const urlCabecera = location.origin + '/static/images/fade_email_cabecera.png';
+    const urlMarca = location.origin + '/static/images/fade_email_marca.png';
+    const urlTitulo = location.origin + '/static/images/fade_email_titulo.png';
     const urlBoton = location.origin + '/static/images/fade_email_boton.png';
     const URL_ALTA = 'https://fade.es/login/';
 
@@ -144,8 +145,8 @@
     }
 
     // Outlook clásico dibuja los correos con el motor de Word: ignora max-width, el relleno de los <div> y no
-    // hereda la fuente dentro de las tablas. Por eso todo va en tablas de ancho fijo y cada texto lleva su estilo.
-    const ANCHO = 640, FUENTE = 'font-family:Arial,Helvetica,sans-serif;', BORDE = '1px solid #D5E3EE';
+    // hereda la fuente dentro de las tablas. Por eso todo va en tablas (al ancho de la ventana) y cada texto lleva su estilo.
+    const FUENTE = 'font-family:Arial,Helvetica,sans-serif;', BORDE = '1px solid #D5E3EE';
     const TABLA = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
     const estilo = (px, color, extra) => `${FUENTE}font-size:${px}px;line-height:${Math.round(px * 1.5)}px;mso-line-height-rule:exactly;color:${color};${extra || ''}`;
     const parr = (html, px, color, extra) => `<p style="margin:0;${estilo(px || 15, color || TEXTO, extra)}">${html}</p>`;
@@ -156,8 +157,12 @@
     function htmlCorreo(o) {
         const nombre = P.nombre_coloquial || P.nombre || 'Convocatoria';
 
-        // Imagen con el fondo azul y el logo ya incluidos: no depende de los fondos CSS, que muchos clientes eliminan
-        const cabecera = `<img src="${urlCabecera}" alt="FADE · Buscador de subvenciones" width="${ANCHO}" style="display:block;width:100%;max-width:${ANCHO}px;height:auto;border:0;background:${AZUL};color:#FFFFFF;${FUENTE}font-size:16px;">`;
+        // Fondo azul en la celda y dos imágenes transparentes, para que la cabecera se estire con la ventana
+        const estiloImg = `display:block;border:0;${FUENTE}font-size:14px;color:#FFFFFF;`;
+        const cabecera = `<table ${TABLA} width="100%" style="width:100%;border-collapse:collapse;"><tr>
+<td bgcolor="${AZUL}" align="left" valign="middle" style="background:${AZUL};padding:15px 20px;"><img src="${urlMarca}" alt="FADE" width="96" height="30" style="${estiloImg}width:96px;height:30px;"></td>
+<td bgcolor="${AZUL}" align="right" valign="middle" style="background:${AZUL};padding:15px 20px;"><img src="${urlTitulo}" alt="Buscador de subvenciones" width="170" height="10" style="${estiloImg}width:170px;height:10px;"></td>
+</tr></table>`;
 
         const filas = o.tarjeta ? filasDatos().map(([k, v, color]) => `
       <tr>
@@ -186,7 +191,7 @@
 
         const alta = o.alta ? parr(`¿Todavía no tienes acceso? Puedes darte de alta ${enlaceA(URL_ALTA, 'aquí')}.`) : '';
 
-        return `<table ${TABLA} width="${ANCHO}" style="width:${ANCHO}px;max-width:100%;border-collapse:collapse;">
+        return `<table ${TABLA} width="100%" style="width:100%;border-collapse:collapse;">
 <tr><td style="padding:0;">${cabecera}</td></tr>
 <tr><td style="border-left:${BORDE};border-right:${BORDE};border-bottom:${BORDE};padding:22px 24px;">
 <table ${TABLA} width="100%" style="width:100%;border-collapse:collapse;">
